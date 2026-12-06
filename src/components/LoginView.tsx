@@ -278,7 +278,7 @@ export function LoginView({
               }}
               className="w-full py-3 px-4 rounded-DEFAULT bg-dark-surface-variant border border-dark-outline hover:border-primary/50 text-dark-on-surface text-label-sm font-semibold flex items-center justify-center gap-2 transition-colors"
             >
-              <span className="material-symbols-outlined text-primary text-xl">fingerprint</span>
+              <span className="material-symbols-outlined text-primary text-xl">bolt</span>
               <span>Entrar no Perfil Demo (1 clique)</span>
             </button>
           </div>
@@ -300,7 +300,7 @@ export function LoginView({
             </button>
           </p>
           <p className="text-[10px] text-dark-on-surface-variant leading-relaxed bg-dark-surface-variant/40 border border-dark-outline/60 rounded-DEFAULT p-2.5">
-            MVP offline-first: contas e lançamentos ficam isolados no armazenamento local deste navegador (senhas protegidas com hash SHA-256 local, sem servidor de autenticação em produção).
+            MVP acadêmico demonstrativo (persistência local no navegador). Não utilize senhas pessoais nem dados financeiros reais.
           </p>
         </div>
 

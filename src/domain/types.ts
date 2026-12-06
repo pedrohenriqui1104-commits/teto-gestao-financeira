@@ -204,6 +204,8 @@ export interface AssistantAnalysis {
   replyText: string;
   decisionTitle?: string;
   amountCents?: number;
+  totalAmountCents?: number;
+  installmentsCount?: number;
   daysImpactText?: string;
   impactBarPercent?: number;
   projectedFreeCents?: number;

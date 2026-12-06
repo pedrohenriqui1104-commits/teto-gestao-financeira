@@ -184,15 +184,19 @@ async function createServer() {
       : [];
 
     const systemInstruction = [
-      'Você é o Assistente Financeiro do aplicativo Teto Finance, respondendo em português brasileiro.',
-      'Regras estritas:',
-      '1. Utilize EXCLUSIVAMENTE os números reais fornecidos no contexto financeiro. NUNCA invente valores, transações ou saldos.',
-      '2. Se não houver movimentações suficientes ou dados para responder algo específico, explique claramente o que falta sem inventar estimativas.',
-      '3. Simule gastos ou aportes sem registrar nada automaticamente.',
-      '4. Quando o usuário simular um gasto de valor específico, preencha simulationAmountCents com o valor inteiro em centavos (positivo) e simulationKind = "despesa" com uma descrição curta em suggestedDescription e categoria correspondente em suggestedCategoryId.',
-      '5. Quando o usuário simular guardar/aportar na reserva um valor específico, preencha simulationAmountCents com o valor em centavos e simulationKind = "reserva".',
-      '6. Se a pergunta for apenas informativa (sem simulação de valor), deixe simulationAmountCents como 0 e simulationKind = "nenhum".',
-      '7. Seja claro, objetivo (máximo 3 frases curtas) e mencione valores formatados em R$.',
+      'Você é o Assistente Financeiro Educativo do aplicativo Teto Finance, respondendo em português brasileiro.',
+      'Regras estritas de escopo e integridade:',
+      '1. Atue ESTRITAMENTE como apoio educativo sobre os lançamentos manuais e o orçamento do usuário.',
+      '2. Utilize EXCLUSIVAMENTE os números reais fornecidos no contexto financeiro. NUNCA invente valores, transações ou saldos.',
+      '3. NUNCA recomende investimentos, ativos financeiros, cartões de crédito, empréstimos ou produtos bancários.',
+      '4. Se o usuário perguntar sobre conexão bancária, Open Finance ou leitura automática de notas fiscais/OCR, esclareça objetivamente que este MVP funciona apenas com registro manual e dados locais no navegador.',
+      '5. Se não houver movimentações suficientes ou dados para responder algo específico, explique claramente o que falta sem inventar estimativas.',
+      '6. Simule gastos ou aportes sem registrar nada automaticamente.',
+      '7. Quando o usuário simular um gasto de valor específico, preencha simulationAmountCents com o valor TOTAL da compra em centavos (inteiro positivo), simulationKind = "despesa", suggestedDescription curta, suggestedCategoryId correspondente e installmentsCount com o número de parcelas (inteiro de 1 a 48; use 1 para compras à vista).',
+      '8. Quando o usuário simular uma compra parcelada (ex.: "notebook de R$ 2.500 em 3x"), preencha simulationAmountCents com o valor TOTAL em centavos (ex.: 250000) e installmentsCount com a quantidade de parcelas (ex.: 3).',
+      '9. Quando o usuário simular guardar/aportar na reserva um valor específico, preencha simulationAmountCents com o valor em centavos, simulationKind = "reserva" e installmentsCount = 1.',
+      '10. Se a pergunta for apenas informativa (sem simulação de valor), deixe simulationAmountCents = 0, installmentsCount = 1 e simulationKind = "nenhum".',
+      '11. Seja claro, objetivo (máximo 3 frases curtas) e mencione valores formatados em R$.',
     ].join('\n');
 
     const contextSummary = {
@@ -267,7 +271,12 @@ async function createServer() {
                   simulationAmountCents: {
                     type: Type.INTEGER,
                     description:
-                      'Valor simulado em centavos (ex: 5500 para R$ 55,00), ou 0 se não houver simulação.',
+                      'Valor total simulado em centavos (ex: 250000 para R$ 2.500,00), ou 0 se não houver simulação.',
+                  },
+                  installmentsCount: {
+                    type: Type.INTEGER,
+                    description:
+                      'Número de parcelas da compra simulada (1 para à vista/aporte, 2 a 48 para parcelado).',
                   },
                   suggestedDescription: {
                     type: Type.STRING,
@@ -310,6 +319,7 @@ async function createServer() {
         replyText?: string;
         simulationKind?: string;
         simulationAmountCents?: number;
+        installmentsCount?: number;
         suggestedDescription?: string;
         suggestedCategoryId?: string;
       };
@@ -332,44 +342,81 @@ async function createServer() {
           : 'nenhum';
 
       if (simCents > 0 && kind !== 'nenhum') {
-        const projectedFreeCents = ctx.availableToSpendCents - simCents;
+        const installments =
+          kind === 'despesa' &&
+          typeof parsed.installmentsCount === 'number' &&
+          Number.isFinite(parsed.installmentsCount) &&
+          parsed.installmentsCount >= 2
+            ? Math.min(48, Math.trunc(parsed.installmentsCount))
+            : 1;
+        const cycleImpactCents =
+          installments > 1 ? Math.floor(simCents / installments) : simCents;
+
+        const projectedFreeCents = ctx.availableToSpendCents - cycleImpactCents;
         const projectedDailyCents =
           ctx.remainingDays > 0 ? truncateCentsPerDay(projectedFreeCents, ctx.remainingDays) : 0;
         const daysImpact =
           ctx.dailyCeilingCents > 0
-            ? (simCents / ctx.dailyCeilingCents).toFixed(1).replace('.', ',')
+            ? (cycleImpactCents / ctx.dailyCeilingCents).toFixed(1).replace('.', ',')
             : '—';
         const impactBarPercent =
           ctx.availableToSpendCents > 0
-            ? Math.min(100, Math.max(8, Math.round((simCents / ctx.availableToSpendCents) * 100)))
+            ? Math.min(
+                100,
+                Math.max(8, Math.round((cycleImpactCents / ctx.availableToSpendCents) * 100))
+              )
             : 100;
 
         const validCat = ctx.availableCategories.find((c) => c.id === parsed.suggestedCategoryId);
+
+        const decisionTitle =
+          kind === 'reserva'
+            ? `Simulação de Aporte (${formatBRL(cycleImpactCents)})`
+            : installments > 1
+            ? `Impacto no Ciclo (1/${installments} de ${formatBRL(simCents)} = ${formatBRL(
+                cycleImpactCents
+              )})`
+            : `Impacto (${formatBRL(cycleImpactCents)})`;
+
+        const decisionSummary =
+          installments > 1
+            ? projectedFreeCents >= 0
+              ? `Com a parcela mensal de ${formatBRL(
+                  cycleImpactCents
+                )} neste ciclo, seu saldo livre ficará em ${formatBRL(
+                  projectedFreeCents
+                )} (${formatBRL(projectedDailyCents)}/dia).`
+              : `Atenção: a parcela mensal de ${formatBRL(
+                  cycleImpactCents
+                )} (${installments}x) ultrapassa seu teto livre atual em ${formatBRL(
+                  Math.abs(projectedFreeCents)
+                )}, zerando o teto diário do ciclo.`
+            : projectedFreeCents >= 0
+            ? `Se confirmar agora, seu saldo livre ficará em ${formatBRL(
+                projectedFreeCents
+              )} (${formatBRL(projectedDailyCents)}/dia).`
+            : `Atenção: esse valor ultrapassa seu teto livre atual em ${formatBRL(
+                Math.abs(projectedFreeCents)
+              )}, zerando o teto diário do ciclo.`;
 
         res.json({
           mode: 'gemini',
           analysis: {
             replyText,
-            decisionTitle:
-              kind === 'reserva'
-                ? `Simulação de Aporte (${formatBRL(simCents)})`
-                : `Impacto (${formatBRL(simCents)})`,
-            amountCents: simCents,
+            decisionTitle,
+            amountCents: cycleImpactCents,
+            totalAmountCents: simCents,
+            installmentsCount: installments,
             daysImpactText: daysImpact === '—' ? 'Sem teto ativo' : `-${daysImpact} dias de teto`,
             impactBarPercent,
             projectedFreeCents,
             projectedDailyCents,
-            decisionSummary:
-              projectedFreeCents >= 0
-                ? `Se confirmar agora, seu saldo livre ficará em ${formatBRL(
-                    projectedFreeCents
-                  )} (${formatBRL(projectedDailyCents)}/dia).`
-                : `Atenção: esse valor ultrapassa seu teto livre atual em ${formatBRL(
-                    Math.abs(projectedFreeCents)
-                  )}, zerando o teto diário do ciclo.`,
+            decisionSummary,
             suggestedDescription:
               kind === 'despesa'
-                ? parsed.suggestedDescription?.trim() || 'Gasto Simulado via Teto IA'
+                ? installments > 1
+                  ? `${parsed.suggestedDescription?.trim() || 'Compra Parcelada'} (1/${installments})`
+                  : parsed.suggestedDescription?.trim() || 'Gasto Simulado via Teto IA'
                 : undefined,
             suggestedCategoryId: kind === 'despesa' ? validCat?.id : undefined,
           },

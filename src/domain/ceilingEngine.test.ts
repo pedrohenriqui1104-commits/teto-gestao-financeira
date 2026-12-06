@@ -818,3 +818,104 @@ test('evolução diária, travas de estorno e validação completa de parcelamen
   assert.throws(() => createReversalPair(reversalEntry, '2026-11-21'));
 });
 
+test('alinhamento MVP: divisor inclusivo, truncamento estrito 450/13, piso zero, estorno completo e simulador parcelado', () => {
+  // 1. Truncamento estrito em centavos: R$ 450,00 / 13 dias = R$ 34,61 (3461 centavos, jamais 3462)
+  assert.equal(truncateCentsPerDay(45000, 13), 3461);
+  assert.equal(parseCurrencyInputToCents('R$ 2.500'), 250000);
+
+  // 2. Divisor inclusivo (18/11 até 30/11 inclui hoje = 13 dias)
+  const state = makeEmptyState();
+  state.transactions.push({
+    id: 'rec-base',
+    type: 'receita',
+    description: 'Salário Base',
+    amountCents: 45000,
+    date: '2026-11-05',
+    categoryId: 'cat-sal',
+    status: 'pago',
+    createdAt: '',
+  });
+  const baseCeiling = calculateDailyCeiling(state, '2026-11-01', '2026-11-30', '2026-11-18');
+  assert.equal(baseCeiling.remainingDays, 13);
+  assert.equal(baseCeiling.availableToSpendCents, 45000);
+  assert.equal(baseCeiling.dailyCeilingCents, 3461);
+
+  // 3. Registrar despesa reduz saldo livre e teto diário; estornar recompõe exatamente os valores anteriores
+  const despesa: Transaction = {
+    id: 'exp-recalc',
+    type: 'despesa',
+    description: 'Jantar',
+    amountCents: 13000,
+    date: '2026-11-18',
+    categoryId: 'cat-ali',
+    status: 'pago',
+    budgetKind: 'livre',
+    createdAt: '',
+  };
+  state.transactions.push(despesa);
+  const afterExpense = calculateDailyCeiling(state, '2026-11-01', '2026-11-30', '2026-11-18');
+  assert.equal(afterExpense.availableToSpendCents, 32000);
+  assert.equal(afterExpense.dailyCeilingCents, 2461); // 32000 / 13 = 2461.53 -> 2461
+
+  const { updatedOriginal, reversalEntry } = createReversalPair(despesa, '2026-11-18');
+  state.transactions = [state.transactions[0], updatedOriginal, reversalEntry];
+  const afterReversal = calculateDailyCeiling(state, '2026-11-01', '2026-11-30', '2026-11-18');
+  assert.equal(afterReversal.availableToSpendCents, 45000);
+  assert.equal(afterReversal.dailyCeilingCents, 3461);
+
+  // 4. Piso zero em déficit
+  const deficitState = makeEmptyState();
+  deficitState.transactions.push(
+    {
+      id: 'd-rec',
+      type: 'receita',
+      description: 'Entrada',
+      amountCents: 10000,
+      date: '2026-11-01',
+      categoryId: 'cat-sal',
+      status: 'pago',
+      createdAt: '',
+    },
+    {
+      id: 'd-exp',
+      type: 'despesa',
+      description: 'Despesa Alta',
+      amountCents: 25000,
+      date: '2026-11-10',
+      categoryId: 'cat-mor',
+      status: 'pago',
+      createdAt: '',
+    }
+  );
+  const deficitRes = calculateDailyCeiling(deficitState, '2026-11-01', '2026-11-30', '2026-11-18');
+  assert.equal(deficitRes.availableToSpendCents, -15000);
+  assert.equal(deficitRes.dailyCeilingCents, 0);
+  assert.equal(deficitRes.isDeficit, true);
+
+  // 5. Simulador local com compra parcelada ("Posso parcelar R$ 2.500 em 3x?")
+  const richState = makeEmptyState();
+  richState.transactions.push({
+    id: 'rich-rec',
+    type: 'receita',
+    description: 'Salário',
+    amountCents: 200000,
+    date: '2026-11-05',
+    categoryId: 'cat-sal',
+    status: 'pago',
+    createdAt: '',
+  });
+  const richCeiling = calculateDailyCeiling(richState, '2026-11-01', '2026-11-30', '2026-11-21');
+  const sim3x = analyzeAssistantPrompt('Posso parcelar R$ 2.500 em 3x?', richCeiling, richState, '2026-11-21');
+  assert.equal(sim3x.amountCents, 83333);
+  assert.equal(sim3x.totalAmountCents, 250000);
+  assert.equal(sim3x.installmentsCount, 3);
+  assert.equal(sim3x.projectedFreeCents, 200000 - 83333);
+  assert.equal(sim3x.projectedDailyCents, truncateCentsPerDay(200000 - 83333, 10));
+
+  const sim6x = analyzeAssistantPrompt('notebook 1200 parcelado em 6 vezes', richCeiling, richState, '2026-11-21');
+  assert.equal(sim6x.amountCents, 20000);
+  assert.equal(sim6x.installmentsCount, 6);
+  assert.equal(sim6x.projectedFreeCents, 180000);
+});
+
+

@@ -31,6 +31,7 @@ export interface QuickRecordDraft {
   type?: TransactionType;
   description?: string;
   amountCents?: number;
+  installmentsCount?: number;
   categoryId?: string;
   budgetKind?: ExpenseBudgetKind;
   openScanner?: boolean;
@@ -86,7 +87,11 @@ export function QuickRecordView({
   const [type, setType] = useState<TransactionType>(
     editingTransaction?.type ?? initialDraft?.type ?? 'despesa'
   );
-  const [mode, setMode] = useState<EntryMode>('unica');
+  const [mode, setMode] = useState<EntryMode>(
+    !isEditing && initialDraft?.installmentsCount && initialDraft.installmentsCount >= 2
+      ? 'parcelada'
+      : 'unica'
+  );
   const [amountInput, setAmountInput] = useState<string>(
     editingTransaction
       ? centsToInputString(editingTransaction.amountCents)
@@ -113,7 +118,11 @@ export function QuickRecordView({
   const [applyToPendingGroup, setApplyToPendingGroup] = useState<boolean>(false);
 
   // Parcelamento
-  const [installmentsCount, setInstallmentsCount] = useState<string>('3');
+  const [installmentsCount, setInstallmentsCount] = useState<string>(
+    !isEditing && initialDraft?.installmentsCount && initialDraft.installmentsCount >= 2
+      ? String(initialDraft.installmentsCount)
+      : '3'
+  );
   const [purchaseDate, setPurchaseDate] = useState<string>(getTodayISO());
 
   // Recorrência
@@ -140,14 +149,17 @@ export function QuickRecordView({
     }
   }, [eligibleCategories, categoryId]);
 
-  // Sugestão automática pela descrição
-  useEffect(() => {
-    if (manualCategoryLock || isEditing) return;
-    const suggested = suggestCategoryForDescription(description, categories, type);
-    if (suggested) {
-      setCategoryId(suggested);
-    }
+  // Sugestão automática pela descrição (RF07)
+  const autoSuggestedCategoryId = useMemo(() => {
+    if (manualCategoryLock || isEditing) return null;
+    return suggestCategoryForDescription(description, categories, type);
   }, [description, categories, type, manualCategoryLock, isEditing]);
+
+  useEffect(() => {
+    if (autoSuggestedCategoryId) {
+      setCategoryId(autoSuggestedCategoryId);
+    }
+  }, [autoSuggestedCategoryId]);
 
   const parsedAmountCents = useMemo(() => parseCurrencyInputToCents(amountInput, true), [amountInput]);
 
@@ -331,7 +343,7 @@ export function QuickRecordView({
           ? 'Registrar Receita'
           : 'Registrar Despesa'
       }
-      subtitle="Lançamento manual ou leitura demonstrativa de cupom"
+      subtitle="Lançamento manual ou preenchimento demonstrativo de comprovante"
       toasts={toasts}
     >
       <div className="max-w-[680px] mx-auto w-full space-y-4">
@@ -345,21 +357,21 @@ export function QuickRecordView({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-headline text-label-md font-bold text-dark-on-surface">
-                  Sugestão Local
+                  Simulador Demonstrativo de Comprovante
                 </span>
                 <span className="px-1.5 py-0.2 rounded bg-primary/20 text-accent text-[9px] font-bold uppercase">
-                  Leitor Demo
+                  Sem câmera / sem OCR real
                 </span>
               </div>
               <p className="text-body-sm text-dark-on-surface-variant text-[11px] mt-0.5 truncate">
-                Sugere categoria por palavras-chave e calcula impacto no teto
+                Preenche exemplos editáveis antes de salvar e sugere categoria por palavras-chave
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setScannerOpen(true)}
-            aria-label="Escanear comprovante"
+            aria-label="Abrir Simulador Demonstrativo de Comprovante"
             className="w-9 h-9 rounded-full bg-dark-surface border border-dark-outline flex items-center justify-center text-dark-on-surface hover:text-accent hover:border-primary/50 transition-colors flex-shrink-0"
           >
             <span className="material-symbols-outlined text-lg">document_scanner</span>
@@ -539,9 +551,16 @@ export function QuickRecordView({
 
         {/* Category Selection */}
         <div>
-          <label className="block text-label-sm font-semibold text-dark-on-surface mb-2">
-            {manualCategoryLock ? 'Categoria' : 'Categoria Sugerida'}
-          </label>
+          <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+            <label className="block text-label-sm font-semibold text-dark-on-surface">
+              Categoria
+            </label>
+            {autoSuggestedCategoryId && categoryId === autoSuggestedCategoryId && (
+              <span className="px-2 py-0.5 rounded bg-primary/15 border border-primary/30 text-accent text-[10px] font-semibold">
+                Sugerida automaticamente — você pode alterar
+              </span>
+            )}
+          </div>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
             {eligibleCategories.map((cat) => {
               const selected = categoryId === cat.id;
@@ -928,17 +947,17 @@ export function QuickRecordView({
         >
           <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto bg-dark-surface-variant border border-primary/50 rounded-xl p-5 space-y-4 shadow-2xl text-center">
             <div className="flex items-center justify-between border-b border-dark-outline pb-2">
-              <span id="scanner-title" className="font-headline text-headline-sm text-dark-on-surface font-bold flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-primary text-xl">
+              <span id="scanner-title" className="font-headline text-headline-sm text-dark-on-surface font-bold flex items-center gap-1.5 text-left">
+                <span className="material-symbols-outlined text-primary text-xl flex-shrink-0">
                   document_scanner
                 </span>
-                Leitor de Nota (Simulador Demo)
+                Simulador Demonstrativo de Comprovante
               </span>
               <button
                 type="button"
                 onClick={() => setScannerOpen(false)}
-                aria-label="Fechar leitor de nota"
-                className="w-8 h-8 rounded-full bg-dark-surface text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"
+                aria-label="Fechar simulador de comprovante"
+                className="w-8 h-8 rounded-full bg-dark-surface text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center flex-shrink-0"
               >
                 <span className="material-symbols-outlined text-base">close</span>
               </button>
@@ -946,13 +965,13 @@ export function QuickRecordView({
 
             <div className="p-5 rounded-lg bg-dark-surface border-2 border-dashed border-primary/40 space-y-2.5">
               <div className="w-12 h-12 rounded-full bg-primary/20 text-accent mx-auto flex items-center justify-center">
-                <span className="material-symbols-outlined text-2xl">photo_camera</span>
+                <span className="material-symbols-outlined text-2xl">receipt_long</span>
               </div>
               <p className="text-xs font-semibold text-dark-on-surface">
-                Simulação de OCR para Cupom ou Comprovante Pix
+                Simulador Demonstrativo de Comprovante (sem câmera / sem OCR real)
               </p>
               <p className="text-[11px] text-dark-on-surface-variant">
-                Recurso demonstrativo sem leitura real de câmera: escolha um exemplo para preencher os campos editáveis.
+                Escolha um exemplo abaixo para preencher os campos do formulário. Todos os valores permanecem 100% editáveis antes de salvar.
               </p>
             </div>
 
@@ -969,7 +988,7 @@ export function QuickRecordView({
                 }
                 className="w-full py-2.5 rounded-DEFAULT bg-primary text-on-primary text-xs font-bold hover:bg-accent"
               >
-                Simular Leitura Instantânea (Padaria Central • R$ 18,50)
+                Simular Comprovante Padaria Central (R$ 18,50)
               </button>
               <button
                 type="button"

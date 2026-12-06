@@ -223,7 +223,7 @@ export function GoalsReserveView({
       showBack
       backTo="dashboard"
       title="Metas & Reserva"
-      subtitle="Metas & Reserva de Emergência"
+      subtitle="Controle virtual acoplado ao teto diário (sem custódia bancária)"
       toasts={toasts}
       headerRight={
         <div className="flex items-center gap-2">
@@ -251,7 +251,7 @@ export function GoalsReserveView({
 
         <div className="flex items-center justify-between mb-1 gap-2">
           <span className="text-label-md font-medium text-dark-on-surface-variant uppercase tracking-wider text-[11px]">
-            Reserva de Emergência
+            Reserva Virtual de Emergência
           </span>
           <span className="text-label-sm text-success font-semibold flex items-center gap-1 whitespace-nowrap tabular-nums">
             <span className="material-symbols-outlined text-xs">trending_up</span>
@@ -331,6 +331,10 @@ export function GoalsReserveView({
             <span>Resgatar</span>
           </button>
         </div>
+
+        <p className="text-[10px] text-dark-on-surface-variant mt-3 leading-relaxed">
+          Controle virtual acoplado ao cálculo do teto diário (sem custódia bancária ou movimentação real de dinheiro).
+        </p>
       </section>
 
       {/* Recompensas por Hábitos */}

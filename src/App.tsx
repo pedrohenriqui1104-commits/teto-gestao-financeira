@@ -1031,7 +1031,7 @@ export default function App() {
   );
 
   const handleTogglePreference = useCallback(
-    (pref: 'proactiveAlerts' | 'biometricLock', value: boolean) => {
+    (pref: 'proactiveAlerts', value: boolean) => {
       updateState((prev) => ({
         ...prev,
         profile: {
@@ -1039,15 +1039,7 @@ export default function App() {
           [pref]: value,
         },
       }));
-      notifyToast(
-        pref === 'proactiveAlerts'
-          ? value
-            ? 'Alertas proativos ativados.'
-            : 'Alertas proativos desativados.'
-          : value
-          ? 'Bloqueio biométrico ativado.'
-          : 'Bloqueio biométrico desativado.'
-      );
+      notifyToast(value ? 'Alertas proativos ativados.' : 'Alertas proativos desativados.');
     },
     [notifyToast, updateState]
   );

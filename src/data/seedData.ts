@@ -99,7 +99,7 @@ export function createLucasDemoWorkspace(referenceDate: string = getTodayISO()):
       emergencyReserveTargetCents: 540000, // R$ 5.400,00
       plan: 'free',
       proactiveAlerts: true,
-      biometricLock: true,
+      biometricLock: false,
       level: 2,
     },
     recurringRules: [

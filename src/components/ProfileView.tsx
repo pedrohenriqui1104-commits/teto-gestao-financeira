@@ -25,7 +25,7 @@ interface ProfileViewProps {
     emergencyReserveTargetCents: number;
   }) => void;
   onUpdateBudgetField: (field: BudgetField, valueCents: number) => void;
-  onTogglePreference: (pref: 'proactiveAlerts' | 'biometricLock', value: boolean) => void;
+  onTogglePreference: (pref: 'proactiveAlerts', value: boolean) => void;
   onAddCategory: (payload: {
     name: string;
     type: TransactionType | 'ambos';
@@ -412,32 +412,6 @@ export function ProfileView({
               <div className="w-10 h-5 bg-dark-surface peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all after:duration-200 peer-checked:bg-primary transition-colors duration-200" />
             </label>
           </div>
-
-          <div className="p-3.5 flex items-center justify-between hover:bg-dark-surface/30 transition-colors">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-dark-surface flex items-center justify-center text-dark-on-surface-variant">
-                <span className="material-symbols-outlined text-lg">fingerprint</span>
-              </div>
-              <div>
-                <p className="text-label-md font-medium text-dark-on-surface text-xs">
-                  Biometria / Face ID
-                </p>
-                <p className="text-[11px] text-dark-on-surface-variant">
-                  Preferência de proteção de acesso
-                </p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer select-none">
-              <input
-                type="checkbox"
-                aria-label="Biometria e Face ID"
-                checked={profile.biometricLock}
-                onChange={(e) => onTogglePreference('biometricLock', e.target.checked)}
-                className="sr-only peer"
-              />
-              <div className="w-10 h-5 bg-dark-surface peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all after:duration-200 peer-checked:bg-primary transition-colors duration-200" />
-            </label>
-          </div>
         </div>
       </section>
 
@@ -446,6 +420,25 @@ export function ProfileView({
         <h3 className="text-label-md font-semibold text-dark-on-surface px-1">
           Gerenciamento de Dados Locais
         </h3>
+
+        <div className="p-3.5 rounded-DEFAULT bg-dark-surface-variant/80 border border-dark-outline space-y-2">
+          <p className="text-xs font-bold text-dark-on-surface flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-sm text-primary">storage</span>
+            Como seus dados locais funcionam neste MVP
+          </p>
+          <ul className="space-y-1 text-[11px] text-dark-on-surface-variant leading-relaxed list-disc pl-4">
+            <li>
+              <strong className="text-dark-on-surface">Logout:</strong> mantém seus lançamentos salvos neste navegador.
+            </li>
+            <li>
+              <strong className="text-dark-on-surface">Outro dispositivo/navegador:</strong> inicia sem seus registros — use{' '}
+              <strong className="text-dark-on-surface">Exportar/Restaurar Backup JSON</strong> para transferir.
+            </li>
+            <li>
+              <strong className="text-dark-on-surface">Limpar cache ou aba anônima:</strong> apaga permanentemente os dados locais.
+            </li>
+          </ul>
+        </div>
 
         {backupError && (
           <div

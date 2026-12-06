@@ -781,14 +781,60 @@ export function analyzeAssistantPrompt(
   const trimmed = prompt.trim();
   const norm = trimmed.toLowerCase();
 
-  // Extrai possível valor monetário citado pelo usuário (ex: "R$ 55", "55,00", "100")
-  const moneyMatch = trimmed.match(/(?:r\$\s*)?(\d{1,5}(?:[.,]\d{1,2})?)/i);
+  // Identifica possível padrão de parcelamento (ex: "em 3x", "3x", "parcelado em 6 vezes")
+  const installmentMatch = norm.match(
+    /(?:parcelad[oa]\s+em|em)?\s*(\d{1,2})\s*(?:x|vezes|parcelas?)\b/i
+  );
+  const rawInstallments = installmentMatch ? Number(installmentMatch[1]) : 1;
+  const installmentsCount =
+    Number.isInteger(rawInstallments) && rawInstallments >= 2
+      ? Math.min(MAX_INSTALLMENTS, rawInstallments)
+      : 1;
+
+  // Remove trecho da quantidade de parcelas antes de extrair o valor monetário
+  const promptWithoutInstallment = installmentMatch
+    ? trimmed.replace(
+        /(?:parcelad[oa]\s+em|em)?\s*\d{1,2}\s*(?:x|vezes|parcelas?)\b/i,
+        ' '
+      )
+    : trimmed;
+
+  // Extrai possível valor monetário citado pelo usuário (ex: "R$ 2.500", "55,00", "100")
+  const moneyMatch = promptWithoutInstallment.match(
+    /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)/i
+  );
   const parsedAmount = moneyMatch ? parseCurrencyInputToCents(moneyMatch[1]) : null;
 
   const suggestedCatId =
     suggestCategoryForDescription(trimmed, state.categories, 'despesa') ??
     state.categories.find((c) => c.type === 'despesa' || c.type === 'ambos')?.id ??
     'cat-outros';
+
+  // Caso 0: Perguntas sobre integração bancária, Open Finance ou OCR real
+  if (
+    /(open\s*finance|conectar\s+banco|conta\s+banc[aá]ria|sincroniz.*banco|ocr|ler\s+nota|c[aâ]mera)/.test(
+      norm
+    ) &&
+    !parsedAmount
+  ) {
+    return {
+      replyText:
+        'Este MVP acadêmico funciona apenas com registro manual e dados locais salvos no navegador (sem Open Finance, conexão bancária ou leitura automática de câmera/OCR). Use o Registro Rápido (+) para lançar suas movimentações.',
+    };
+  }
+
+  // Caso 0b: Perguntas sobre investimentos, cartões ou empréstimos
+  if (
+    /(investir|investimento|cdb|tesouro|selic|a[cç][oõ]es|cripto|empr[eé]stimo|financiar)/.test(
+      norm
+    ) &&
+    !parsedAmount
+  ) {
+    return {
+      replyText:
+        'Atuo estritamente como apoio educativo sobre seus registros manuais de orçamento. Não recomendo investimentos, ativos financeiros, empréstimos ou produtos bancários.',
+    };
+  }
 
   // Caso 1: Pedido de resumo de microgastos
   if (/(microgasto|caf[eé]|resumo|onde.*gast|padr[aã]o)/.test(norm) && !parsedAmount) {
@@ -840,6 +886,8 @@ export function analyzeAssistantPrompt(
       )}/dia nos próximos ${ceiling.remainingDays} dias.`,
       decisionTitle: `Simulação de Aporte (${centsToBRL(reserveAmount)})`,
       amountCents: reserveAmount,
+      totalAmountCents: reserveAmount,
+      installmentsCount: 1,
       daysImpactText: `-${daysImpact} dias de teto`,
       impactBarPercent:
         ceiling.availableToSpendCents > 0
@@ -854,21 +902,25 @@ export function analyzeAssistantPrompt(
     };
   }
 
-  // Caso 3: Decisão de compra / gasto (com valor explícito ou padrão R$ 55,00 para perguntas de delivery/pizza)
-  const testAmountCents = parsedAmount ?? (/(pizza|delivery|lanche|roupa|compra|pedir)/.test(norm) ? 5500 : null);
+  // Caso 3: Decisão de compra / gasto (à vista ou parcelado, ou padrão R$ 55,00 para delivery/pizza)
+  const testAmountCents =
+    parsedAmount ?? (/(pizza|delivery|lanche|roupa|compra|pedir)/.test(norm) ? 5500 : null);
 
   if (testAmountCents && testAmountCents > 0) {
-    const projectedFreeCents = ceiling.availableToSpendCents - testAmountCents;
+    const cycleImpactCents =
+      installmentsCount > 1 ? Math.floor(testAmountCents / installmentsCount) : testAmountCents;
+
+    const projectedFreeCents = ceiling.availableToSpendCents - cycleImpactCents;
     const projectedDailyCents =
       ceiling.remainingDays > 0 ? truncateCentsPerDay(projectedFreeCents, ceiling.remainingDays) : 0;
     const daysImpact =
       ceiling.dailyCeilingCents > 0
-        ? (testAmountCents / ceiling.dailyCeilingCents).toFixed(1).replace('.', ',')
+        ? (cycleImpactCents / ceiling.dailyCeilingCents).toFixed(1).replace('.', ',')
         : '—';
 
     const impactPct =
       ceiling.availableToSpendCents > 0
-        ? Math.min(100, Math.max(8, Math.round((testAmountCents / ceiling.availableToSpendCents) * 100)))
+        ? Math.min(100, Math.max(8, Math.round((cycleImpactCents / ceiling.availableToSpendCents) * 100)))
         : 100;
 
     const shortDesc =
@@ -878,28 +930,64 @@ export function analyzeAssistantPrompt(
         ? 'Café & Padaria'
         : /(uber|transporte)/.test(norm)
         ? 'Transporte / Uber'
+        : installmentsCount > 1
+        ? `Compra Parcelada (1/${installmentsCount})`
         : 'Gasto Planejado via Teto IA';
 
+    const replyText =
+      installmentsCount > 1
+        ? `Simulação educativa (${referenceDate.split('-').reverse().join('/')}): uma compra de ${centsToBRL(
+            testAmountCents
+          )} em ${installmentsCount}x gera parcela mensal estimada de ${centsToBRL(
+            cycleImpactCents
+          )} neste ciclo. Seu teto livre atual é ${centsToBRL(
+            ceiling.availableToSpendCents
+          )} (${centsToBRL(ceiling.dailyCeilingCents)}/dia para ${ceiling.remainingDays} dias).`
+        : `Fiz o cálculo reverso para você (${referenceDate.split('-').reverse().join('/')}): você ainda tem ${centsToBRL(
+            ceiling.availableToSpendCents
+          )} livres para os próximos ${ceiling.remainingDays} dias do ciclo (média segura de ${centsToBRL(
+            ceiling.dailyCeilingCents
+          )}/dia).`;
+
+    const decisionTitle =
+      installmentsCount > 1
+        ? `Impacto no Ciclo (1/${installmentsCount} de ${centsToBRL(
+            testAmountCents
+          )} = ${centsToBRL(cycleImpactCents)})`
+        : `Impacto (${centsToBRL(cycleImpactCents)})`;
+
+    const decisionSummary =
+      installmentsCount > 1
+        ? projectedFreeCents >= 0
+          ? `Com a parcela mensal de ${centsToBRL(
+              cycleImpactCents
+            )} neste ciclo, seu saldo livre ficará em ${centsToBRL(
+              projectedFreeCents
+            )} (${centsToBRL(projectedDailyCents)}/dia).`
+          : `Atenção: a parcela mensal de ${centsToBRL(
+              cycleImpactCents
+            )} (${installmentsCount}x) ultrapassa seu teto livre atual em ${centsToBRL(
+              Math.abs(projectedFreeCents)
+            )}, zerando o teto diário do ciclo.`
+        : projectedFreeCents >= 0
+        ? `Se registrar esse gasto hoje, seu saldo livre ficará em ${centsToBRL(
+            projectedFreeCents
+          )} (${centsToBRL(projectedDailyCents)}/dia).`
+        : `Atenção: esse gasto ultrapassa seu teto livre atual em ${centsToBRL(
+            Math.abs(projectedFreeCents)
+          )}, zerando o teto diário do ciclo.`;
+
     return {
-      replyText: `Fiz o cálculo reverso para você (${referenceDate.split('-').reverse().join('/')}): você ainda tem ${centsToBRL(
-        ceiling.availableToSpendCents
-      )} livres para os próximos ${ceiling.remainingDays} dias do ciclo (média segura de ${centsToBRL(
-        ceiling.dailyCeilingCents
-      )}/dia).`,
-      decisionTitle: `Impacto (${centsToBRL(testAmountCents)})`,
-      amountCents: testAmountCents,
+      replyText,
+      decisionTitle,
+      amountCents: cycleImpactCents,
+      totalAmountCents: testAmountCents,
+      installmentsCount,
       daysImpactText: daysImpact === '—' ? 'Sem teto ativo' : `-${daysImpact} dias de teto`,
       impactBarPercent: impactPct,
       projectedFreeCents,
       projectedDailyCents,
-      decisionSummary:
-        projectedFreeCents >= 0
-          ? `Se registrar esse gasto hoje, seu saldo livre ficará em ${centsToBRL(
-              projectedFreeCents
-            )} (${centsToBRL(projectedDailyCents)}/dia).`
-          : `Atenção: esse gasto ultrapassa seu teto livre atual em ${centsToBRL(
-              Math.abs(projectedFreeCents)
-            )}, zerando o teto diário do ciclo.`,
+      decisionSummary,
       suggestedDescription: shortDesc,
       suggestedCategoryId: suggestedCatId,
     };
@@ -931,6 +1019,6 @@ export function analyzeAssistantPrompt(
       ceiling.availableToSpendCents
     )} de teto livre para ${ceiling.remainingDays} dias restantes (${centsToBRL(
       ceiling.dailyCeilingCents
-    )}/dia). Para simular uma compra sem registrá-la, informe o valor (ex: "Posso gastar R$ 45 no cinema?").`,
+    )}/dia). Para simular uma compra à vista ou parcelada sem registrá-la, informe o valor (ex: "Posso parcelar R$ 2.500 em 3x?").`,
   };
 }

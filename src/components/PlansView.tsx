@@ -38,13 +38,13 @@ export function PlansView({
       {/* Value Proposition Header */}
       <section className="text-center space-y-2 pt-2">
         <span className="px-3 py-1 rounded-full bg-primary/20 text-accent font-headline text-label-sm font-bold border border-primary/30 uppercase tracking-wider inline-block">
-          Planejamento Inteligente
+          Modelo Freemium
         </span>
         <h2 className="font-headline text-headline-lg text-dark-on-surface font-extrabold">
           Decisões conscientes sem ansiedade financeira
         </h2>
-        <p className="text-body-sm text-dark-on-surface-variant text-xs max-w-xs mx-auto leading-relaxed">
-          Comece grátis ou acelere sua reserva com recursos preditivos de análise inteligente.
+        <p className="text-body-sm text-dark-on-surface-variant text-xs max-w-md mx-auto leading-relaxed">
+          Controle diário gratuito com opção demonstrativa do plano Premium para análise de padrões e simulações com Teto IA.
         </p>
       </section>
 
@@ -57,13 +57,13 @@ export function PlansView({
           <div className="flex items-start justify-between mb-3 gap-2">
             <div>
               <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary text-[10px] font-bold uppercase tracking-wider">
-                {isPremium ? 'Plano Ativo' : 'Mais Escolhido'}
+                {isPremium ? 'Plano Ativo' : 'Simulação Demonstrativa'}
               </span>
               <h3 className="font-headline text-headline-md font-bold text-dark-on-surface mt-2">
                 Plano Premium
               </h3>
               <p className="text-body-sm text-dark-on-surface-variant text-[11px]">
-                Para quem deseja controle total automatizado
+                Simulação Demonstrativa — recursos analíticos e Teto IA
               </p>
             </div>
             <div className="text-right flex-shrink-0">
@@ -73,46 +73,54 @@ export function PlansView({
                   19,90
                 </span>
               </div>
-              <span className="text-[10px] text-dark-on-surface-variant">por mês</span>
+              <span className="text-[10px] text-dark-on-surface-variant">/mês</span>
             </div>
           </div>
 
           <ul className="space-y-2.5 py-3 border-t border-dark-outline/70 my-2 text-[12px]">
-            <li className="flex items-center gap-2 text-dark-on-surface">
-              <span className="material-symbols-outlined text-primary text-base flex-shrink-0">
+            <li className="flex items-start gap-2 text-dark-on-surface">
+              <span className="material-symbols-outlined text-primary text-base flex-shrink-0 mt-0.5">
                 check_circle
               </span>
               <span>
-                <strong>Leitor Inteligente com IA:</strong> categorização preditiva de impulsos
+                <strong>Tudo do Plano Gratuito</strong>
               </span>
             </li>
-            <li className="flex items-center gap-2 text-dark-on-surface">
-              <span className="material-symbols-outlined text-primary text-base flex-shrink-0">
+            <li className="flex items-start gap-2 text-dark-on-surface">
+              <span className="material-symbols-outlined text-primary text-base flex-shrink-0 mt-0.5">
                 check_circle
               </span>
               <span>
-                <strong>Radar de Microgastos Invisíveis:</strong> detecção por horários e categorias
+                Radar de Microgastos Invisíveis (padrões por categoria e frequência)
               </span>
             </li>
-            <li className="flex items-center gap-2 text-dark-on-surface">
-              <span className="material-symbols-outlined text-primary text-base flex-shrink-0">
+            <li className="flex items-start gap-2 text-dark-on-surface">
+              <span className="material-symbols-outlined text-primary text-base flex-shrink-0 mt-0.5">
                 check_circle
               </span>
               <span>
-                <strong>Alertas comportamentais:</strong> lembretes preventivos e metas ilimitadas
+                Relatórios avançados de consumo semanal e exportação em CSV
               </span>
             </li>
-            <li className="flex items-center gap-2 text-dark-on-surface">
-              <span className="material-symbols-outlined text-primary text-base flex-shrink-0">
+            <li className="flex items-start gap-2 text-dark-on-surface">
+              <span className="material-symbols-outlined text-primary text-base flex-shrink-0 mt-0.5">
                 check_circle
               </span>
               <span>
-                <strong>Relatórios avançados:</strong> diagnóstico completo e exportação CSV
+                Metas financeiras ilimitadas e alertas internos preventivos
+              </span>
+            </li>
+            <li className="flex items-start gap-2 text-dark-on-surface">
+              <span className="material-symbols-outlined text-primary text-base flex-shrink-0 mt-0.5">
+                check_circle
+              </span>
+              <span>
+                Assistente Financeiro Teto IA (simulações de compras à vista, parceladas e aportes)
               </span>
             </li>
           </ul>
 
-          <div className="pt-2">
+          <div className="pt-2 space-y-2">
             {isPremium ? (
               <div className="space-y-2">
                 <div className="w-full py-3 px-4 rounded-DEFAULT bg-success/15 border border-success/40 text-success font-headline text-label-md font-bold flex items-center justify-center gap-2">
@@ -133,10 +141,13 @@ export function PlansView({
                 onClick={() => setCheckoutOpen(true)}
                 className="w-full py-3.5 px-4 rounded-DEFAULT bg-primary text-on-primary font-headline text-label-md font-bold shadow-lg shadow-primary/30 hover:bg-accent flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
               >
-                <span>Assinar Plano Premium (7 dias grátis)</span>
+                <span>Testar Plano Premium (Demo)</span>
                 <span className="material-symbols-outlined text-lg">arrow_forward</span>
               </button>
             )}
+            <p className="text-[10px] text-dark-on-surface-variant text-center">
+              Simulação acadêmica local (nenhuma cobrança real é realizada).
+            </p>
           </div>
         </article>
 
@@ -148,35 +159,47 @@ export function PlansView({
                 Plano Gratuito
               </h3>
               <p className="text-body-sm text-dark-on-surface-variant text-[11px]">
-                Essencial para quem está começando
+                Essencial para o controle diário do orçamento
               </p>
             </div>
             <div className="text-right">
               <span className="font-headline text-headline-sm font-bold text-dark-on-surface">
-                R$ 0
+                R$ 0/mês
               </span>
               <p className="text-[10px] text-dark-on-surface-variant">sempre grátis</p>
             </div>
           </div>
 
           <ul className="space-y-2 py-3 border-t border-dark-outline/70 my-2 text-[12px] text-dark-on-surface-variant">
-            <li className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-dark-on-surface-variant text-base flex-shrink-0">
+            <li className="flex items-start gap-2">
+              <span className="material-symbols-outlined text-dark-on-surface-variant text-base flex-shrink-0 mt-0.5">
                 check
               </span>
-              <span>Painel do Orçamento Reverso (Teto, Fixos e Reserva)</span>
+              <span>Painel do Teto Gastável Diário (cálculo automático com truncamento conservador)</span>
             </li>
-            <li className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-dark-on-surface-variant text-base flex-shrink-0">
+            <li className="flex items-start gap-2">
+              <span className="material-symbols-outlined text-dark-on-surface-variant text-base flex-shrink-0 mt-0.5">
                 check
               </span>
-              <span>Registro manual rápido com botão de ação rápida</span>
+              <span>Registro manual rápido com sugestão de categoria por palavras-chave</span>
             </li>
-            <li className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-dark-on-surface-variant text-base flex-shrink-0">
+            <li className="flex items-start gap-2">
+              <span className="material-symbols-outlined text-dark-on-surface-variant text-base flex-shrink-0 mt-0.5">
                 check
               </span>
-              <span>Consumo semanal do teto e controle de recorrências</span>
+              <span>Extrato completo com filtros, edição, quitação (pago/pendente) e estorno</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="material-symbols-outlined text-dark-on-surface-variant text-base flex-shrink-0 mt-0.5">
+                check
+              </span>
+              <span>Controle de despesas recorrentes, parcelamentos (até 48x) e reserva virtual com metas básicas</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="material-symbols-outlined text-dark-on-surface-variant text-base flex-shrink-0 mt-0.5">
+                check
+              </span>
+              <span>Backup e restauração local em JSON</span>
             </li>
           </ul>
 
@@ -201,10 +224,10 @@ export function PlansView({
       <div className="p-4 rounded-DEFAULT bg-dark-surface-variant/40 border border-dark-outline/60 text-center space-y-1.5">
         <div className="flex items-center justify-center gap-2 text-dark-on-surface text-label-sm font-semibold">
           <span className="material-symbols-outlined text-success text-base">verified</span>
-          <span>Cancele a qualquer momento sem taxas</span>
+          <span>Alterne entre Gratuito e Premium a qualquer momento</span>
         </div>
         <p className="text-[11px] text-dark-on-surface-variant">
-          Simulação demonstrativa local de assinatura (sem cobrança real).
+          Simulação acadêmica local (nenhuma cobrança real é realizada).
         </p>
       </div>
 
@@ -226,7 +249,7 @@ export function PlansView({
                   workspace_premium
                 </span>
                 <h3 id="checkout-modal-title" className="font-headline text-headline-sm text-dark-on-surface font-bold">
-                  Ativar Premium
+                  Ativar Premium (Demo)
                 </h3>
               </div>
               <button
@@ -250,7 +273,7 @@ export function PlansView({
               </div>
               <div className="flex justify-between text-xs border-t border-dark-outline pt-1">
                 <span className="text-dark-on-surface-variant">
-                  Primeira cobrança em {firstChargeDate}:
+                  Valor de referência ({firstChargeDate}):
                 </span>
                 <span className="font-bold text-accent tabular-nums">R$ 19,90/mês</span>
               </div>
@@ -258,7 +281,7 @@ export function PlansView({
 
             <div className="space-y-2">
               <span className="text-[11px] text-dark-on-surface-variant block">
-                Forma de Pagamento (Demonstração)
+                Forma de Pagamento (Simulação Demonstrativa)
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -270,7 +293,7 @@ export function PlansView({
                       : 'bg-dark-surface border-dark-outline text-dark-on-surface-variant'
                   }`}
                 >
-                  Pix Automático
+                  Pix (Demo)
                 </button>
                 <button
                   type="button"
@@ -281,12 +304,16 @@ export function PlansView({
                       : 'bg-dark-surface border-dark-outline text-dark-on-surface-variant'
                   }`}
                 >
-                  Cartão de Crédito
+                  Cartão (Demo)
                 </button>
               </div>
             </div>
 
-            <div className="flex gap-2 pt-2">
+            <p className="text-[11px] text-warning bg-warning/10 border border-warning/30 rounded p-2.5 text-center leading-snug">
+              Simulação acadêmica local (nenhuma cobrança real é realizada).
+            </p>
+
+            <div className="flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
@@ -302,7 +329,7 @@ export function PlansView({
                 }}
                 className="flex-1 py-2.5 rounded-DEFAULT bg-primary text-on-primary text-xs font-bold hover:bg-accent"
               >
-                Confirmar Ativação
+                Confirmar Simulação
               </button>
             </div>
           </div>

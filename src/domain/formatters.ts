@@ -26,9 +26,11 @@ export function parseCurrencyInputToCents(raw: string, requirePositive = true): 
   if (cleaned.includes(',')) {
     normalized = cleaned.replace(/\./g, '').replace(',', '.');
   } else {
-    // Se tiver múltiplos pontos como separador de milhar (ex: 1.000.000)
+    // Se tiver separador de milhar com pontos sem vírgula (ex: 2.500 ou 1.000.000)
     const dotParts = cleaned.split('.');
     if (dotParts.length > 2) {
+      normalized = dotParts.join('');
+    } else if (dotParts.length === 2 && dotParts[1].length === 3 && /^\d+$/.test(dotParts[0]) && /^\d{3}$/.test(dotParts[1])) {
       normalized = dotParts.join('');
     }
   }

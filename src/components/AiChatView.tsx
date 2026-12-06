@@ -366,6 +366,7 @@ export function AiChatView({
           <div className="flex flex-wrap gap-2 pt-1">
             {[
               'Posso pedir pizza de R$ 55 hoje?',
+              'Posso parcelar R$ 2.500 em 3x?',
               'Quanto sobra se eu guardar R$ 100?',
               'Resumo do meu teto, saldo e reserva',
             ].map((chip) => (
@@ -486,8 +487,17 @@ export function AiChatView({
                         onClick={() =>
                           onRegisterSuggestedExpense({
                             type: 'despesa',
-                            description: msg.analysis?.suggestedDescription,
-                            amountCents: msg.analysis?.amountCents,
+                            description:
+                              msg.analysis?.installmentsCount && msg.analysis.installmentsCount > 1
+                                ? msg.analysis.suggestedDescription?.replace(/\s*\(1\/\d+\)\s*$/, '')
+                                : msg.analysis?.suggestedDescription,
+                            amountCents:
+                              msg.analysis?.installmentsCount &&
+                              msg.analysis.installmentsCount > 1 &&
+                              msg.analysis.totalAmountCents
+                                ? msg.analysis.totalAmountCents
+                                : msg.analysis?.amountCents,
+                            installmentsCount: msg.analysis?.installmentsCount,
                             categoryId: msg.analysis?.suggestedCategoryId,
                             budgetKind: 'livre',
                           })
@@ -541,7 +551,14 @@ export function AiChatView({
         </main>
 
         {/* Bottom Input Dock with Persistent Mini Nav */}
-        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-[420px] md:max-w-[780px] lg:max-w-[920px] w-full bg-dark-surface/95 backdrop-blur-md border-t border-dark-outline px-4 md:px-7 pt-3 pb-2 z-30 space-y-2">
+        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-[420px] md:max-w-[780px] lg:max-w-[920px] w-full bg-dark-surface/95 backdrop-blur-md border-t border-dark-outline px-4 md:px-7 pt-2.5 pb-2 z-30 space-y-2">
+          <p
+            role="note"
+            className="text-[10px] text-dark-on-surface-variant text-center leading-snug px-2"
+          >
+            Apoio educativo baseado apenas nos seus registros manuais. Não recomenda investimentos e não acessa contas bancárias.
+          </p>
+
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <div className="flex-1 relative flex items-center">
               <input

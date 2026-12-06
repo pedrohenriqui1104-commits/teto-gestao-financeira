@@ -439,7 +439,7 @@ export function DashboardView({
           className="flex items-center justify-center gap-1.5 py-3.5 px-2.5 rounded-DEFAULT bg-primary text-on-primary font-headline text-label-md font-semibold shadow-md shadow-primary/20 hover:bg-accent transition-all active:scale-[0.98] whitespace-nowrap"
         >
           <span className="material-symbols-outlined text-[18px] flex-shrink-0">document_scanner</span>
-          <span>Escanear Nota</span>
+          <span>Comprovante Demo</span>
         </button>
 
         <button
